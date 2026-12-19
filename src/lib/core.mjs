@@ -25,6 +25,10 @@ export function citationCheck(text, count) {
   const ids = [...text.matchAll(/\[(\d+)\]/g)].map(m => Number(m[1]));
   return { valid: ids.length > 0 && ids.every(i => i >= 1 && i <= count), ids: [...new Set(ids)] };
 }
+// An honest "no answer" has no citations, so it is not worth a retry.
+export function needsRetry(text, count, finishReason) {
+  return finishReason === 'length' || (!citationCheck(text, count).valid && !/does not establish an answer/i.test(text));
+}
 export function retrievalMetrics(rankedDocs, expectedDocs) {
   if (!expectedDocs.length) return { recall: null, reciprocalRank: null };
   const found = new Set(rankedDocs.slice(0, 5));

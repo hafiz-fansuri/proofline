@@ -1,6 +1,6 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
-import { validateQuestion, fuseRanks, diversify, citationCheck, retrievalMetrics, VERSION } from '../../../src/lib/core.mjs';
+import { validateQuestion, fuseRanks, diversify, citationCheck, needsRetry, retrievalMetrics, VERSION } from '../../../src/lib/core.mjs';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {auth:{persistSession:false}});
 const headers = {'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS'};
@@ -31,7 +31,7 @@ async function generate(question:string,evidence:any[]) {
   if(selected!=='openrouter/free'&&!selected.endsWith(':free'))throw new Error('Only explicitly free OpenRouter models are permitted.');
   const context=evidence.map((e,i)=>`[${i+1}] ${e.title} — ${e.heading}\n${e.content}`).join('\n\n');
   const candidates=Deno.env.get('OPENROUTER_MODEL')?[selected]:[selected,'google/gemma-4-31b-it:free'];
-  let lastError='The free model provider is unavailable.';
+  let weak=null; let lastError='The free model provider is unavailable.';
   for(const candidate of candidates){
   let res:Response; try { res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
     method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json','HTTP-Referer':'https://hafiz-fansuri.github.io/proofline/','X-Title':'Proofline'},
@@ -41,10 +41,13 @@ async function generate(question:string,evidence:any[]) {
   });
   } catch { lastError='The free provider timed out or could not be reached. Try again later.'; continue; }
   if(!res.ok) {const failure=await res.json().catch(()=>({}));lastError=res.status===429?'The free model provider is rate-limited. Try later or inspect the retrieved evidence.':`Model provider returned ${res.status}. No paid fallback was used.`;console.error('Free model error',candidate,res.status,failure.error?.message??'');continue;}
-  const data=await res.json(); const text=data.choices?.[0]?.message?.content;
+  const data=await res.json().catch(()=>({})); const text=data.choices?.[0]?.message?.content;
   if(typeof text!=='string'||!text.trim()){console.error('Empty model response',candidate,data.model,data.choices?.[0]?.finish_reason,data.error?.message);lastError='The provider returned no answer. No paid fallback was used.';continue;}
-  return {text,model:data.model??candidate,usage:data.usage??null,citations:citationCheck(text,evidence.length)};
+  const result={text,model:data.model??candidate,usage:data.usage??null,citations:citationCheck(text,evidence.length)};
+  if(!needsRetry(text,evidence.length,data.choices[0].finish_reason))return result;
+  console.warn('Weak model answer',candidate,result.model,data.choices[0].finish_reason);weak??=result;
   }
+  if(weak)return weak;
   throw new Error(lastError);
 }
 Deno.serve(async req=>{
