@@ -27,10 +27,10 @@ async function retrieve(question:string,strategy='hybrid') {
 async function generate(question:string,evidence:any[]) {
   const key=Deno.env.get('OPENROUTER_API_KEY')??Deno.env.get('RAGS')??Deno.env.get('rags');
   if(!key)throw new Error('OpenRouter secret is not configured. Add RAGS or OPENROUTER_API_KEY in Supabase.');
-  const selected=Deno.env.get('OPENROUTER_MODEL')??'particle-ai/particle-1:free';
+  const selected=Deno.env.get('OPENROUTER_MODEL')??'openrouter/free';
   if(selected!=='openrouter/free'&&!selected.endsWith(':free'))throw new Error('Only explicitly free OpenRouter models are permitted.');
   const context=evidence.map((e,i)=>`[${i+1}] ${e.title} — ${e.heading}\n${e.content}`).join('\n\n');
-  const candidates=Deno.env.get('OPENROUTER_MODEL')?[selected]:[selected,'inclusionai/ling-3.2-flash:free'];
+  const candidates=Deno.env.get('OPENROUTER_MODEL')?[selected]:[selected,'google/gemma-4-31b-it:free'];
   let lastError='The free model provider is unavailable.';
   for(const candidate of candidates){
   let res:Response; try { res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
@@ -58,7 +58,7 @@ Deno.serve(async req=>{
     if(action==='status') {
       const [{count:documents},{count:chunks},{count:embedded},{data:releases}]=await Promise.all([
         db.from('documents').select('*',{count:'exact',head:true}),db.from('chunks').select('*',{count:'exact',head:true}),db.from('chunks').select('*',{count:'exact',head:true}).not('embedding','is',null),db.from('releases').select('*').order('created_at',{ascending:false}).limit(4)]);
-      return response({documents,chunks,embedded,provider_configured:!!(Deno.env.get('RAGS')??Deno.env.get('rags')??Deno.env.get('OPENROUTER_API_KEY')),model:Deno.env.get('OPENROUTER_MODEL')??'particle-ai/particle-1:free',revision:'9253e38ade58e959b531c0c5c9a4842272c9cd0e',version:VERSION,releases});
+      return response({documents,chunks,embedded,provider_configured:!!(Deno.env.get('RAGS')??Deno.env.get('rags')??Deno.env.get('OPENROUTER_API_KEY')),model:Deno.env.get('OPENROUTER_MODEL')??'openrouter/free',revision:'9253e38ade58e959b531c0c5c9a4842272c9cd0e',version:VERSION,releases});
     }
     if(action==='sources') {const {data,error}=await db.from('documents').select('id,title,version,publisher,url,license,revision,sha256,category,created_at').order('id');if(error)throw error;return response({sources:data});}
     if(action==='delivery') {

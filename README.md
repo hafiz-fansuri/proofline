@@ -48,7 +48,7 @@ Questions, answers, retrieved evidence, feedback, evaluation results, and releas
 | Backend | Supabase Edge Functions |
 | Data and search | Supabase Postgres, full-text search, pgvector, Storage |
 | Embeddings | Normalized 384-dimensional `gte-small` vectors |
-| Answer generation | OpenRouter: `particle-ai/particle-1:free`, with a bounded free fallback |
+| Answer generation | OpenRouter: `openrouter/free`, with a bounded free fallback |
 | Verification and hosting | GitHub Actions and GitHub Pages |
 
 ## How the app is published

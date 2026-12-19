@@ -28,7 +28,7 @@ flowchart LR
 
 ## Model and key
 
-The user's `RAGS` secret is detected server-side; it is never included in GitHub or browser output. The default is `particle-ai/particle-1:free`, with a bounded `inclusionai/ling-3.2-flash:free` fallback. Paid routes are rejected. Free models can fail, throttle, change or disappear; retrieved evidence remains available. Ollama is a possible future local adapter, not connected to this hosted deployment. A hosted backend cannot reach a laptop's localhost.
+The user's `RAGS` secret is detected server-side; it is never included in GitHub or browser output. The default is `openrouter/free`, with a bounded `google/gemma-4-31b-it:free` fallback. Paid routes are rejected. Free models can fail, throttle, change or disappear; retrieved evidence remains available. Ollama is a possible future local adapter, not connected to this hosted deployment. A hosted backend cannot reach a laptop's localhost.
 
 ## Evaluation you should understand
 
